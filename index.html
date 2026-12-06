@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Tutor de Habla y Saber</title>
+<style>
+:root{--bg:#0f172a;--card:#1e293b;--primary:#38bdf8;--record:#ef4444;--success:#22c55e;--warn:#f59e0b;--text:#f8fafc;--muted:#94a3b8}
+*{box-sizing:border-box;font-family:system-ui,-apple-system,sans-serif}
+body{margin:0;padding:16px;background:var(--bg);color:var(--text);display:flex;flex-direction:column;min-height:100vh;gap:14px}
+header{display:flex;justify-content:space-between;align-items:center;background:var(--card);padding:12px 16px;border-radius:12px;gap:10px;flex-wrap:wrap}
+.titulo-area{display:flex;flex-direction:column}
+h1{font-size:1.15rem;margin:0;color:var(--primary)}
+.badge-nivel{font-size:.85rem;color:#7dd3fc;font-weight:bold;margin-top:2px}
+.btn-config{background:#334155;color:var(--text);border:none;padding:10px 14px;border-radius:8px;font-size:.95rem;cursor:pointer}
+.panel{background:var(--card);padding:20px;border-radius:16px;flex:1;display:flex;flex-direction:column;justify-content:space-between;gap:16px}
+.respuesta-ia{font-size:1.35rem;line-height:1.5;background:#0f172a;padding:18px;border-radius:12px;border-left:5px solid var(--primary);min-height:130px}
+.silabas-box{background:#172554;border:2px solid var(--primary);border-radius:12px;padding:16px;text-align:center;display:none}
+.silabas-texto{font-size:2.3rem;font-weight:800;letter-spacing:3px;color:#7dd3fc;margin:6px 0}
+.intento-tag{font-size:.85rem;color:#fde047;font-weight:bold}
+.validacion-row{display:none;gap:12px;justify-content:center}
+.btn-val{flex:1;padding:18px;font-size:1.15rem;font-weight:bold;border:none;border-radius:12px;cursor:pointer;color:#fff}
+.btn-si{background:var(--success)}
+.btn-no{background:var(--warn);color:#0f172a}
+.btn-hablar{width:100%;padding:28px;font-size:1.6rem;font-weight:800;border:none;border-radius:20px;background:var(--primary);color:#0f172a;cursor:pointer}
+.btn-hablar.grabando{background:var(--record);color:#fff}
+.estado{text-align:center;color:var(--muted);font-size:1rem;margin-bottom:8px;min-height:1.2em}
+#modalConfig{display:none;position:fixed;inset:0;background:rgba(0,0,0,.88);padding:16px;overflow-y:auto;z-index:50}
+.modal-contenido{background:var(--card);max-width:680px;margin:0 auto;padding:20px;border-radius:16px;display:flex;flex-direction:column;gap:14px}
+label{font-weight:bold;font-size:.95rem;color:var(--primary)}
+input,textarea,select{width:100%;padding:12px;border-radius:8px;border:1px solid #475569;background:#0f172a;color:var(--text);font-size:1rem}
+.stats{background:#0f172a;padding:14px;border-radius:8px;font-size:.92rem;line-height:1.4}
+.btn-sec{background:#475569;color:#fff;border:none;padding:10px;border-radius:8px;cursor:pointer;font-size:.9rem}
+#diagBar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;background:#1e293b;padding:10px 12px;border-radius:12px;border:1px solid #475569}
+#diagBar button{background:#7c3aed;color:#fff;border:none;padding:10px 14px;border-radius:8px;font-size:.9rem;cursor:pointer}
+#diagLog{display:none;background:#000;color:#0f0;font-family:ui-monospace,monospace;font-size:.78rem;padding:10px;border-radius:8px;max-height:300px;overflow-y:auto;white-space:pre-wrap;word-break:break-all;border:1px solid #22c55e}
+#diagLog .err{color:#f87171}#diagLog .ok{color:#4ade80}#diagLog .warn{color:#fbbf24}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="titulo-area">
+    <h1>Tutor de Habla y Saber</h1>
+    <span id="badgeNivel" class="badge-nivel">Nivel 1: Palabras Base</span>
+  </div>
+  <button class="btn-config" type="button" onclick="abrirConfig()">Ajustes y Progreso</button>
+</header>
+
+<div id="diagBar">
+  <button type="button" onclick="diagnosticoCompleto()">Ejecutar diagnostico</button>
+  <button type="button" onclick="toggleDiagLog()" style="background:#334155;">Ver log</button>
+  <button type="button" onclick="copiarDiag()" style="background:#0891b2;">Copiar texto</button>
+</div>
+<pre id="diagLog"></pre>
+
+<main class="panel">
+  <div id="respuestaIA" class="respuesta-ia">Toca el boton azul para hablar.</div>
+
+  <div id="cajaSilabas" class="silabas-box">
+    <div style="font-size:.95rem;color:#93c5fd;">Palabra objetivo:</div>
+    <div id="textoSilabas" class="silabas-texto">MA-PA</div>
+    <div id="tagIntento" class="intento-tag">Intento 1 de 2</div>
+  </div>
+
+  <div id="filaValidacion" class="validacion-row">
+    <button class="btn-val btn-si" type="button" onclick="registrarValidacion(true)">Si, eso quise decir</button>
+    <button class="btn-val btn-no" type="button" onclick="registrarValidacion(false)">No, otra vez</button>
+  </div>
+
+  <div>
+    <div id="estado" class="estado">Listo para escuchar</div>
+    <button id="btnHablar" class="btn-hablar" type="button" onclick="alternarGrabacion()">TOCAR PARA HABLAR</button>
+  </div>
+</main>
+
+<div id="modalConfig">
+  <div class="modal-contenido">
+    <h2 style="margin:0;">Configuracion</h2>
+    <label>Clave API de Gemini:</label>
+    <input type="password" id="apiKey" placeholder="AIza...">
+    <label>Nivel:</label>
+    <select id="nivelActual">
+      <option value="1">Nivel 1: Palabras Base</option>
+      <option value="2">Nivel 2: Palabras Largas</option>
+      <option value="3">Nivel 3: Silabas Trabadas</option>
+      <option value="4">Nivel 4: Oraciones</option>
+    </select>
+    <label>Foco terapeutico:</label>
+    <textarea id="objetivosHabla" rows="2">Habla pausada, marcando vocales.</textarea>
+    <label>Glosario aprendido:</label>
+    <textarea id="glosarioPersonal" rows="4"></textarea>
+    <div class="stats" id="panelEstadisticas">Sin datos.</div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;">
+      <button class="btn-val btn-si" style="padding:12px;" type="button" onclick="guardarConfig()">Guardar</button>
+      <button class="btn-sec" type="button" onclick="exportarProgreso()">Exportar JSON</button>
+      <button class="btn-config" style="flex:1;" type="button" onclick="cerrarConfig()">Cerrar</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ===== 1) ESTADO Y CONFIG (era config.js) ===== */
+'use strict';
+let historial = (function(){try{return JSON.parse(localStorage.getItem('tutor_historial')||'[]');}catch(e){return [];}})();
+let nivel = (function(){var n=parseInt(localStorage.getItem('tutor_nivel')||'1',10);return (n>=1&&n<=4)?n:1;})();
+let glosarioAprendido = (function(){try{return JSON.parse(localStorage.getItem('tutor_glosario_auto')||'[]');}catch(e){return [];}})();
+let palabraEnPractica = '';
+let numeroIntento = 1;
+const NIVELES = {
+  1:{titulo:'Nivel 1: Palabras Base',regla:'Palabras de 2 silabas con P, B, M, T, D, L.',meta:15,tasa:75},
+  2:{titulo:'Nivel 2: Palabras Largas',regla:'Palabras de 3-4 silabas y L, N, S, R suave.',meta:20,tasa:75},
+  3:{titulo:'Nivel 3: Silabas Trabadas',regla:'Grupos PR, BR, TR, CL, GL y R fuerte.',meta:25,tasa:80},
+  4:{titulo:'Nivel 4: Oraciones',regla:'Frase completa y fuerza al final.',meta:999,tasa:85}
+};
+window.NIVELES = NIVELES;
+window.addEventListener('load', function(){
+  var api=document.getElementById('apiKey'); if(api) api.value=localStorage.getItem('gemini_key')||'';
+  var sel=document.getElementById('nivelActual'); if(sel) sel.value=String(nivel);
+  var obj=localStorage.getItem('tutor_objetivos'); if(obj){var ta=document.getElementById('objetivosHabla'); if(ta) ta.value=obj;}
+  sincronizarGlosario(); actualizarBadge(); actualizarEstadisticas();
+});
+function actualizarBadge(){var el=document.getElementById('badgeNivel');if(!el)return;var i=NIVELES[nivel]||NIVELES[1];el.innerText=i.titulo;}
+function sincronizarGlosario(){var ta=document.getElementById('glosarioPersonal');if(!ta)return;var manual=(localStorage.getItem('tutor_glosario_manual')||'').trim();var auto=glosarioAprendido.map(function(i){return i.dijo+' -> '+i.significado;});var vistos={};var out=[];(manual+'\n'+auto.join('\n')).split('\n').forEach(function(l){var t=l.trim();if(t&&!vistos[t]){vistos[t]=1;out.push(t);}});ta.value=out.join('\n');}
+function actualizarEstadisticas(){var p=document.getElementById('panelEstadisticas');if(!p)return;if(historial.length===0){p.innerHTML='Sin datos registrados aun.';return;}var tot=historial.length;var ac=historial.filter(function(h){return h.acierto===true;}).length;var pct=Math.round((ac/tot)*100);var info=NIVELES[nivel]||NIVELES[1];var notas=historial.slice(-4).map(function(h){return '[N'+h.nivel+'] '+(h.nota||'OK');}).join('<br>');p.innerHTML='<strong>Nivel:</strong> '+info.titulo+'<br><strong>Total:</strong> '+tot+' | <strong>Acierto:</strong> '+pct+'%<br>'+notas;}
+function abrirConfig(){var s=document.getElementById('nivelActual');if(s)s.value=String(nivel);actualizarEstadisticas();var m=document.getElementById('modalConfig');if(m)m.style.display='block';}
+function cerrarConfig(){var m=document.getElementById('modalConfig');if(m)m.style.display='none';}
+function guardarConfig(){var k=document.getElementById('apiKey');if(!k||!k.value.trim()){alert('Falta la clave API');return;}localStorage.setItem('gemini_key',k.value.trim());var s=document.getElementById('nivelActual');var nn=s?parseInt(s.value,10):nivel;nivel=(nn>=1&&nn<=4)?nn:1;localStorage.setItem('tutor_nivel',String(nivel));var o=document.getElementById('objetivosHabla');if(o)localStorage.setItem('tutor_objetivos',o.value.trim());var g=document.getElementById('glosarioPersonal');if(g)localStorage.setItem('tutor_glosario_manual',g.value.trim());actualizarBadge();actualizarEstadisticas();cerrarConfig();}
+function exportarProgreso(){var d={nivel:nivel,glosarioAprendido:glosarioAprendido,historial:historial};var b=new Blob([JSON.stringify(d,null,2)],{type:'application/json'});var a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='progreso-habla.json';document.body.appendChild(a);a.click();document.body.removeChild(a);URL.revokeObjectURL(a.href);}
+</script>
+
+<script>
+/* ===== 2) APP (era app.js) ===== */
+'use strict';
+var MODELO_GEMINI = 'gemini-3-flash-preview';
+var ENDPOINT = 'https://generativelanguage.googleapis.com/v1beta/models/'+MODELO_GEMINI+':generateContent';
+var mediaRecorder=null, audioChunks=[], grabando=false, tipoAudioReal='audio/webm';
+function setTexto(id,t){var el=document.getElementById(id);if(el)el.innerText=t;}
+function setVisible(id,v){var el=document.getElementById(id);if(!el)return;el.style.display=v?(id==='filaValidacion'?'flex':'block'):'none';}
+async function alternarGrabacion(){
+  var key=(localStorage.getItem('gemini_key')||'').trim();
+  if(!key){alert('Ingresa tu clave API en Ajustes.');if(typeof abrirConfig==='function')abrirConfig();return;}
+  var btn=document.getElementById('btnHablar');if(!btn)return;
+  try{if(window.speechSynthesis)window.speechSynthesis.cancel();}catch(e){}
+  if(!grabando){
+    try{
+      var stream=await navigator.mediaDevices.getUserMedia({audio:true});
+      mediaRecorder=new MediaRecorder(stream);
+      tipoAudioReal=(mediaRecorder.mimeType||'audio/webm').split(';')[0];
+      audioChunks=[];
+      mediaRecorder.ondataavailable=function(e){if(e.data&&e.data.size>0)audioChunks.push(e.data);};
+      mediaRecorder.onstop=procesarAudio;
+      mediaRecorder.start();
+      grabando=true;btn.classList.add('grabando');btn.innerText='DETENER Y ENVIAR';
+      setTexto('estado','Escuchando...');setVisible('filaValidacion',false);
+    }catch(err){alert('Error microfono: '+err.message);}
+  }else{
+    try{mediaRecorder.stop();mediaRecorder.stream.getTracks().forEach(function(t){t.stop();});}catch(e){}
+    grabando=false;btn.classList.remove('grabando');btn.innerText='TOCAR PARA HABLAR';
+    setTexto('estado','Analizando audio...');
+  }
+}
+async function procesarAudio(){
+  if(!audioChunks.length){setTexto('estado','No se capturo audio.');return;}
+  var blob=new Blob(audioChunks,{type:tipoAudioReal});
+  var reader=new FileReader();reader.readAsDataURL(blob);
+  reader.onloadend=async function(){
+    var b64=(reader.result||'').toString().split(',')[1]||'';
+    if(!b64){setTexto('estado','Error leyendo audio.');return;}
+    var key=(localStorage.getItem('gemini_key')||'').trim();
+    var prompt='Eres tutor en espanol para usuario con disartria. Devuelve SOLO JSON valido sin markdown con estas claves: {"entendido":"","respuesta":"","palabra_silabas":"","observacion_tecnica":""}';
+    try{
+      var res=await fetch(ENDPOINT,{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':key},body:JSON.stringify({contents:[{parts:[{text:prompt},{inline_data:{mime_type:tipoAudioReal,data:b64}}]}]})});
+      if(!res.ok){var t=await res.text();throw new Error('HTTP '+res.status+': '+t.slice(0,250));}
+      var data=await res.json();
+      if(data.error)throw new Error(data.error.message||'Error API');
+      var cand=data.candidates&&data.candidates[0];
+      if(!cand)throw new Error('Sin candidates');
+      var parts=cand.content&&cand.content.parts;
+      if(!parts||!parts.length)throw new Error('Sin parts');
+      var texto='';for(var i=0;i<parts.length;i++)texto+=parts[i].text||'';
+      texto=texto.trim();
+      if(!texto)throw new Error('Respuesta vacia');
+      var json=texto.replace(/^```json/i,'').replace(/^```/,'').replace(/```$/,'').trim();
+      var r;try{r=JSON.parse(json);}catch(e){var m=json.match(/\{[\s\S]*\}/);if(!m)throw new Error('JSON invalido');r=JSON.parse(m[0]);}
+      mostrarResultado(r);
+    }catch(e){setTexto('estado','Error: '+e.message);}
+  };
+}
+function mostrarResultado(res){
+  setTexto('estado','Entendi: "'+(res.entendido||'')+'"');
+  var rEl=document.getElementById('respuestaIA');if(rEl)rEl.innerText=res.respuesta||'';
+  var caja=document.getElementById('cajaSilabas');
+  if(res.palabra_silabas&&res.palabra_silabas.trim()&&numeroIntento===1){
+    palabraEnPractica=res.palabra_silabas.toUpperCase();
+    setTexto('textoSilabas',palabraEnPractica);
+    setTexto('tagIntento','Intento 1 de 2');
+    if(caja)caja.style.display='block';
+  }else{if(caja)caja.style.display='none';palabraEnPractica='';numeroIntento=1;}
+  setVisible('filaValidacion',true);
+  if(res.respuesta)hablarTexto(res.respuesta);
+  window.ultimaInteraccion={fecha:new Date().toLocaleDateString(),nivel:nivel,entendido:res.entendido||'',palabra:res.palabra_silabas||'',nota:res.observacion_tecnica||'',acierto:null};
+}
+function registrarValidacion(acierto){
+  if(window.ultimaInteraccion){window.ultimaInteraccion.acierto=!!acierto;historial.push(window.ultimaInteraccion);try{localStorage.setItem('tutor_historial',JSON.stringify(historial));}catch(e){}window.ultimaInteraccion=null;}
+  setVisible('filaValidacion',false);
+  if(!acierto&&palabraEnPractica&&numeroIntento===1){numeroIntento=2;setTexto('tagIntento','Intento 2 de 2');setTexto('estado','Intenta de nuevo: '+palabraEnPractica);}
+  else{numeroIntento=1;palabraEnPractica='';setVisible('cajaSilabas',false);setTexto('estado','Listo para continuar.');}
+}
+function hablarTexto(t){try{if(!window.speechSynthesis)return;window.speechSynthesis.cancel();var u=new SpeechSynthesisUtterance(t);u.lang='es-ES';u.rate=0.95;window.speechSynthesis.speak(u);}catch(e){}}
+</script>
+
+<script>
+/* ===== 3) DIAGNOSTICO ===== */
+window.__diagLines=[];
+function __log(tipo,msg){var l='['+new Date().toLocaleTimeString()+'] ['+tipo+'] '+msg;window.__diagLines.push(l);console.log(l);var el=document.getElementById('diagLog');if(el){var s=document.createElement('span');s.className=tipo.toLowerCase();s.textContent=l+'\n';el.appendChild(s);el.scrollTop=el.scrollHeight;}}
+window.addEventListener('error',function(e){__log('ERR',(e.message||'error')+' @ '+(e.filename||'?')+':'+(e.lineno||'?'));var s=document.getElementById('estado');if(s)s.textContent='Error: '+(e.message||'desconocido');});
+window.addEventListener('unhandledrejection',function(e){var m=(e.reason&&e.reason.message)||e.reason||'promesa';__log('ERR','Promesa: '+m);var s=document.getElementById('estado');if(s)s.textContent='Error: '+m;});
+window.addEventListener('load',function(){setTimeout(function(){
+  if(typeof window.alternarGrabacion!=='function'){__log('ERR','alternarGrabacion no existe');}else{__log('OK','app cargado');}
+  if(typeof window.actualizarBadge!=='function'){__log('ERR','config no cargo');}else{__log('OK','config cargado');}
+  if(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia){__log('OK','Microfono disponible');}else{__log('ERR','Sin getUserMedia');}
+  __log('OK','Protocolo: '+location.protocol);
+},500);});
+function toggleDiagLog(){var el=document.getElementById('diagLog');if(!el)return;el.style.display=el.style.display==='block'?'none':'block';}
+function copiarDiag(){var txt=window.__diagLines.join('\n');if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(txt).then(function(){alert('Copiado');},function(){alert('No se pudo copiar');});}else{alert('Selecciona manualmente');}}
+async function diagnosticoCompleto(){
+  document.getElementById('diagLog').style.display='block';
+  __log('INFO','=== DIAGNOSTICO ===');
+  var key=(localStorage.getItem('gemini_key')||'').trim();
+  if(!key){__log('ERR','Sin clave API');return;}
+  __log('OK','Clave presente (len '+key.length+')');
+  if(location.protocol!=='https:'){__log('ERR','No HTTPS');}else{__log('OK','HTTPS');}
+  __log('INFO','Probando modelo: '+MODELO_GEMINI);
+  try{
+    var res=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+MODELO_GEMINI+':generateContent',{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':key},body:JSON.stringify({contents:[{parts:[{text:'Di: hola'}]}]})});
+    var txt=await res.text();
+    if(res.ok){__log('OK','Modelo respondio: '+txt.slice(0,100));}
+    else{var d=txt;try{var j=JSON.parse(txt);d=(j.error&&j.error.message)||txt;}catch(e){}__log('ERR','HTTP '+res.status+': '+d.slice(0,200));}
+  }catch(e){__log('ERR','Excepcion: '+e.message);}
+  __log('INFO','=== FIN ===');
+}
+</script>
+</body>
+</html>
