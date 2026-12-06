@@ -24,7 +24,7 @@ async function alternarGrabacion() {
       mediaRecorder.start();
       grabando = true;
       btn.classList.add('grabando');
-      btn.innerText = '7‚3„1‚5 TOCAR PARA ENVIAR';
+      btn.innerText = 'Â7â€š3â€ž1â€š5 TOCAR PARA ENVIAR';
       estado.innerText = numeroIntento === 2 ? 'Intento 2: ' + palabraEnPractica : 'Escuchando...';
       document.getElementById('filaValidacion').style.display = 'none';
     } catch (err) {
@@ -35,7 +35,7 @@ async function alternarGrabacion() {
     mediaRecorder.stream.getTracks().forEach(t => t.stop());
     grabando = false;
     btn.classList.remove('grabando');
-    btn.innerText = '”9¿1„1‚5 TOCAR PARA HABLAR';
+    btn.innerText = 'â€9Â¿1â€ž1â€š5 TOCAR PARA HABLAR';
     estado.innerText = 'Analizando audio...';
   }
 }
@@ -63,7 +63,7 @@ async function procesarAudio() {
       'Devuelve SOLO JSON valido: {"entendido":"","respuesta":"","palabra_silabas":"","observacion_tecnica":""}';
 
     try {
-      const endpoint = ['https:/', 'https://googleapis.com', 'v1beta', 'models', 'gemini-3.5-flash-lite:generateContent'].join('/');
+      const endpoint = ['https:/', 'https://googleapis.com', 'v1beta', 'models', 'gemini-4-hydrogen'].join('/');
       const res = await fetch(endpoint, {
         method: 'POST',
         headers: {
