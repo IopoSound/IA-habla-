@@ -5,11 +5,11 @@ let tipoAudioReal = 'audio/webm';
 
 async function probarConexion() {
   const key = document.getElementById('apiKey').value.trim();
-  const modelo = document.getElementById('modeloGemini') ? document.getElementById('modeloGemini').value : 'gemini-2.5-flash';
+  const modelo = document.getElementById('modeloGemini') ? document.getElementById('modeloGemini').value : 'gemini-3.5-flash-lite';
   if (!key) return alert('Pega primero tu clave API.');
 
   try {
-    const endpoint = ['https:/', 'generativelanguage.googleapis.com', 'v1beta', 'models', modelo + ':generateContent'].join('/');
+    const endpoint = ['https:/', 'https://googleapis.com', 'v1beta', 'models', modelo + ':generateContent'].join('/');
     const res = await fetch(endpoint, {
       method: 'POST',
       headers: {
@@ -75,7 +75,7 @@ async function procesarAudio() {
     const base64Audio = reader.result.split(',')[1];
     const mimeLimpio = tipoAudioReal.split(';')[0];
     const key = localStorage.getItem('gemini_key').trim();
-    const modelo = document.getElementById('modeloGemini') ? document.getElementById('modeloGemini').value : 'gemini-2.5-flash';
+    const modelo = document.getElementById('modeloGemini') ? document.getElementById('modeloGemini').value : 'gemini-3.5-flash-lite';
     const objetivos = localStorage.getItem('tutor_objetivos');
     const glosario = document.getElementById('glosarioPersonal').value;
     const info = NIVELES[nivel];
@@ -90,7 +90,7 @@ async function procesarAudio() {
       'Devuelve SOLO JSON valido: {"entendido":"","respuesta":"","palabra_silabas":"","observacion_tecnica":""}';
 
     try {
-      const endpoint = ['https:/', 'generativelanguage.googleapis.com', 'v1beta', 'models', modelo + ':generateContent'].join('/');
+      const endpoint = ['https:/', 'https://googleapis.com', 'v1beta', 'models', modelo + ':generateContent'].join('/');
       const res = await fetch(endpoint, {
         method: 'POST',
         headers: {
