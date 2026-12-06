@@ -76,7 +76,6 @@ const res = await fetch(endpoint, {
     input: [
       { type: 'text', text: prompt },
       { type: 'audio', data: base64Audio, mime_type: mimeLimpio }
-    ]
   }
 };
 const data = await res.json();
