@@ -3,6 +3,32 @@ let audioChunks = [];
 let grabando = false;
 let tipoAudioReal = 'audio/webm';
 
+async function probarConexion() {
+  const key = document.getElementById('apiKey').value.trim();
+  const modelo = document.getElementById('modeloGemini') ? document.getElementById('modeloGemini').value : 'gemini-2.5-flash';
+  if (!key) return alert('Pega primero tu clave API.');
+
+  try {
+    const endpoint = ['https:/', 'generativelanguage.googleapis.com', 'v1beta', 'models', modelo + ':generateContent'].join('/');
+    const res = await fetch(endpoint, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-goog-api-key': key
+      },
+      body: JSON.stringify({ contents: [{ parts: [{ text: 'Responde solo: OK' }] }] })
+    });
+    const data = await res.json();
+    if (data.error) {
+      alert('Google respondió con error: ' + data.error.message);
+    } else {
+      alert('¡Conexión exitosa con ' + modelo + '! Respuesta: ' + data.candidates[0].content.parts[0].text);
+    }
+  } catch (e) {
+    alert('Fallo de red: ' + e.message);
+  }
+}
+
 async function alternarGrabacion() {
   const key = localStorage.getItem('gemini_key');
   if (!key) {
@@ -49,6 +75,7 @@ async function procesarAudio() {
     const base64Audio = reader.result.split(',')[1];
     const mimeLimpio = tipoAudioReal.split(';')[0];
     const key = localStorage.getItem('gemini_key').trim();
+    const modelo = document.getElementById('modeloGemini') ? document.getElementById('modeloGemini').value : 'gemini-2.5-flash';
     const objetivos = localStorage.getItem('tutor_objetivos');
     const glosario = document.getElementById('glosarioPersonal').value;
     const info = NIVELES[nivel];
@@ -63,10 +90,13 @@ async function procesarAudio() {
       'Devuelve SOLO JSON valido: {"entendido":"","respuesta":"","palabra_silabas":"","observacion_tecnica":""}';
 
     try {
-      const url = 'https://googleapis.com' + encodeURIComponent(key);
-      const res = await fetch(url, {
+      const endpoint = ['https:/', 'generativelanguage.googleapis.com', 'v1beta', 'models', modelo + ':generateContent'].join('/');
+      const res = await fetch(endpoint, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          'x-goog-api-key': key
+        },
         body: JSON.stringify({
           contents: [{ parts: [{ text: prompt }, { inline_data: { mime_type: mimeLimpio, data: base64Audio } }] }],
           generationConfig: { responseMimeType: 'application/json' }
