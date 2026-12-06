@@ -1,11 +1,11 @@
-let mediaRecorder;
+telet mediaRecorder;
 let audioChunks = [];
 let grabando = false;
 let tipoAudioReal = 'audio/webm';
 
 async function probarConexion() {
   const key = document.getElementById('apiKey').value.trim();
-  const modelo = document.getElementById('modeloGemini') ? document.getElementById('modeloGemini').value : 'gemini-2.5-flash';
+  const modelo = document.getElementById('modeloGemini') ? document.getElementById('modeloGemini').value : 'gemini-3.5-flash-lite';
   if (!key) return alert('Pega primero tu clave API.');
 
   try {
@@ -20,9 +20,9 @@ async function probarConexion() {
     });
     const data = await res.json();
     if (data.error) {
-      alert('Google respondi¨® con error: ' + data.error.message);
+      alert('Google respondiÂ¨Â® con error: ' + data.error.message);
     } else {
-      alert('0„3Conexi¨®n exitosa con ' + modelo + '! Respuesta: ' + data.candidates[0].content.parts[0].text);
+      alert('Â0â€ž3ConexiÂ¨Â®n exitosa con ' + modelo + '! Respuesta: ' + data.candidates[0].content.parts[0].text);
     }
   } catch (e) {
     alert('Fallo de red: ' + e.message);
@@ -50,7 +50,7 @@ async function alternarGrabacion() {
       mediaRecorder.start();
       grabando = true;
       btn.classList.add('grabando');
-      btn.innerText = '7‚3„1‚5 TOCAR PARA ENVIAR';
+      btn.innerText = 'Â7â€š3â€ž1â€š5 TOCAR PARA ENVIAR';
       estado.innerText = numeroIntento === 2 ? 'Intento 2: ' + palabraEnPractica : 'Escuchando...';
       document.getElementById('filaValidacion').style.display = 'none';
     } catch (err) {
@@ -61,7 +61,7 @@ async function alternarGrabacion() {
     mediaRecorder.stream.getTracks().forEach(t => t.stop());
     grabando = false;
     btn.classList.remove('grabando');
-    btn.innerText = '”9¿1„1‚5 TOCAR PARA HABLAR';
+    btn.innerText = 'â€9Â¿1â€ž1â€š5 TOCAR PARA HABLAR';
     estado.innerText = 'Analizando audio...';
   }
 }
