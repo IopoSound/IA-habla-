@@ -63,7 +63,7 @@ async function procesarAudio() {
       'Devuelve SOLO JSON valido: {"entendido":"","respuesta":"","palabra_silabas":"","observacion_tecnica":""}';
 
     try {
-      const endpoint = ['https:/', 'https://googleapis.com', 'v1beta', 'models', 'gemini-4-hydrogen'].join('/');
+      const endpoint = ['https:/', 'https://googleapis.com', 'v1beta', 'models', 'gemini-3.5-flash-lite:generateContent'].join('/');
       const res = await fetch(endpoint, {
         method: 'POST',
         headers: {
