@@ -1,6 +1,7 @@
 let mediaRecorder;
 let audioChunks = [];
 let grabando = false;
+let tipoAudioReal = 'audio/webm';
 
 async function alternarGrabacion() {
   const key = localStorage.getItem('gemini_key');
@@ -16,6 +17,7 @@ async function alternarGrabacion() {
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
       mediaRecorder = new MediaRecorder(stream);
+      tipoAudioReal = mediaRecorder.mimeType || 'audio/webm';
       audioChunks = [];
       mediaRecorder.ondataavailable = e => { if (e.data.size > 0) audioChunks.push(e.data); };
       mediaRecorder.onstop = procesarAudio;
@@ -39,19 +41,20 @@ async function alternarGrabacion() {
 }
 
 async function procesarAudio() {
-  const blob = new Blob(audioChunks, { type: 'audio/webm' });
+  const blob = new Blob(audioChunks, { type: tipoAudioReal });
   const reader = new FileReader();
   reader.readAsDataURL(blob);
 
   reader.onloadend = async () => {
     const base64Audio = reader.result.split(',')[1];
-    const key = localStorage.getItem('gemini_key');
+    const mimeLimpio = tipoAudioReal.split(';')[0];
+    const key = localStorage.getItem('gemini_key').trim();
     const objetivos = localStorage.getItem('tutor_objetivos');
     const glosario = document.getElementById('glosarioPersonal').value;
     const info = NIVELES[nivel];
 
     const intentoTxt = numeroIntento === 2
-      ? 'INTENTO 2 de 2 para ' + palabraEnPractica + '. NO pidas tercer intento, cierra la palabra dejando palabra_silabas vacio.'
+      ? 'INTENTO 2 de 2 para ' + palabraEnPractica + '. NO pidas tercer intento, deja palabra_silabas vacio.'
       : 'INTENTO 1. Elige maximo UNA palabra clave acorde a: ' + info.regla;
 
     const prompt = 'Eres un tutor en ESPANOL para usuario con ECNE (disartria). ' +
@@ -60,13 +63,12 @@ async function procesarAudio() {
       'Devuelve SOLO JSON valido: {"entendido":"","respuesta":"","palabra_silabas":"","observacion_tecnica":""}';
 
     try {
-      const host = 'https://googleapis.com';
-      const path = '/v1beta/models/gemini-2.5-flash:generateContent?key=' + key;
-      const res = await fetch(host + path, {
+      const url = 'https://googleapis.com' + encodeURIComponent(key);
+      const res = await fetch(url, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          contents: [{ parts: [{ text: prompt }, { inline_data: { mime_type: 'audio/webm', data: base64Audio } }] }],
+          contents: [{ parts: [{ text: prompt }, { inline_data: { mime_type: mimeLimpio, data: base64Audio } }] }],
           generationConfig: { responseMimeType: 'application/json' }
         })
       });
