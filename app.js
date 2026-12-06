@@ -77,8 +77,8 @@ const res = await fetch(endpoint, {
       { type: 'text', text: prompt },
       { type: 'audio', data: base64Audio, mime_type: mimeLimpio }
     ]
-  })
-});
+  }
+};
 const data = await res.json();
 if (data.error) throw new Error(data.error.message);
 const salidaTexto = data.steps.find(s => s.type === 'model_output').content[0].text;
@@ -90,8 +90,8 @@ mostrarResultado(resultado);
         body: JSON.stringify({
           contents: [{ parts: [{ text: prompt }, { inline_data: { mime_type: mimeLimpio, data: base64Audio } }] }],
           generationConfig: { responseMimeType: 'application/json' }
-        })
-      });
+        }
+      };
       const data = await res.json();
       if (data.error) throw new Error(data.error.message);
       const resultado = JSON.parse(data.candidates[0].content.parts[0].text);
