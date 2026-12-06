@@ -63,12 +63,29 @@ async function procesarAudio() {
       'Devuelve SOLO JSON valido: {"entendido":"","respuesta":"","palabra_silabas":"","observacion_tecnica":""}';
 
     try {
-      const endpoint = ['https:/', 'https://googleapis.com', 'v1beta', 'models', 'gemini-3.5-flash-lite'].join('/');
-      const res = await fetch(endpoint, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'x-goog-api-key': key
+const endpoint = ['https:/', 'https://googleapis.com', 'v1beta', 'interactions'].join('/');
+const res = await fetch(endpoint, {
+  method: 'POST',
+  headers: {
+    'Content-Type': 'application/json',
+    'x-goog-api-key': key,
+    'Api-Revision': '2026-05-20'
+  },
+  body: JSON.stringify({
+    model: 'gemini-3.5-flash-lite',
+    input: [
+      { type: 'text', text: prompt },
+      { type: 'audio', data: base64Audio, mime_type: mimeLimpio }
+    ]
+  })
+});
+const data = await res.json();
+if (data.error) throw new Error(data.error.message);
+const salidaTexto = data.steps.find(s => s.type === 'model_output').content[0].text;
+const limpioJson = salidaTexto.replace(/```json|```/g, '').trim();
+const resultado = JSON.parse(limpioJson);
+mostrarResultado(resultado);
+
         },
         body: JSON.stringify({
           contents: [{ parts: [{ text: prompt }, { inline_data: { mime_type: mimeLimpio, data: base64Audio } }] }],
